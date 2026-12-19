@@ -16,13 +16,12 @@
   let filmes = [];
   let indice = 0;
   let destaque = 0;
-  let previa = null;
   let principal = null;
   let anteriorFoco = null;
-  let adiar;
   let versao = 0;
   let apiOk = false;
-  let apiFalhou = false;
+  let apiIniciada = false;
+  const hostYT = "https://www.youtube-nocookie.com";
 
   // Gera uma pequena textura de ruído uma única vez. O CSS movimenta a textura.
   const ruido = document.createElement("canvas");
@@ -46,10 +45,15 @@
 
   function lerVideo(item) {
     try {
+      if (typeof item === "string") item = {url:item};
       const link = new URL(item.url);
+      if (!["http:","https:"].includes(link.protocol)) return null;
       const dominio = link.hostname.replace(/^(www\.|m\.)/, "");
       const partes = link.pathname.split("/").filter(Boolean);
-      if (!["youtube.com","youtu.be","youtube-nocookie.com"].includes(dominio)) return null;
+      if (!["youtube.com","youtu.be","youtube-nocookie.com"].includes(dominio)) {
+        return {id:null, url:link.href, inicio:0, titulo:item.titulo || "",
+                previa:item.previa || link.href, arquivo:item.arquivo || link.href};
+      }
       const id = dominio === "youtu.be" ? partes[0] :
         link.searchParams.get("v") || (["shorts","embed","live"].includes(partes[0]) && partes[1]);
       if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
@@ -57,7 +61,7 @@
       const [,h,m,s] = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i) || [];
       const inicio = Number(h || 0)*3600 + Number(m || 0)*60 + Number(s || 0);
       return {
-        id, inicio, titulo:item.titulo || "",
+        id, inicio, titulo:item.titulo || "", previa:item.previa || "", arquivo:item.arquivo || "",
         url:"https://www.youtube.com/watch?v=" + id + (inicio ? "&t=" + inicio + "s" : "")
       };
     } catch { return null; }
@@ -68,6 +72,7 @@
   }
 
   function criarMiniatura(filme,botao) {
+    if (!filme.id || botao.querySelector(".miniatura")) return;
     const imagem = new Image();
     imagem.className = "miniatura";
     imagem.alt = "";
@@ -86,7 +91,7 @@
   }
 
   function mostrarLista(chave) {
-    pararPrevia();
+    descartarPrevias();
     versao++;
     const seq = versao;
     formato = chave;
@@ -100,15 +105,15 @@
     $("#resultado").textContent = filmes.length + " vídeos " + chave;
     filmes.forEach((filme,i) => {
       const cartao = $("#item").content.firstElementChild.cloneNode(true);
+      // Compatível com os dois modelos de cartão do portfólio.
+      cartao.querySelectorAll(".assistir, .play, .previa").forEach(el => el.remove());
       const capa = cartao.querySelector(".capa");
-      const assistir = cartao.querySelector(".assistir");
-      for (const botao of [capa,assistir]) {
-        botao.setAttribute("aria-label", "Assistir com som — " + legenda(i));
-        botao.addEventListener("click", () => abrir(i, botao));
-      }
+      capa.setAttribute("aria-label", "Assistir com som — " + legenda(i));
+      capa.addEventListener("click", () => abrir(i,capa));
       filme.cartao = cartao;
       galeria.append(cartao);
       criarMiniatura(filme,capa);
+      if (filme.previa) criarPreviaDireta(filme,capa);
       const ponto = document.createElement("button");
       ponto.type = "button";
       ponto.setAttribute("aria-label","Mostrar " + legenda(i));
@@ -129,7 +134,7 @@
       galeria.animate([{opacity:.35,transform:"translateY(7px)"},{opacity:1,transform:"none"}],
         {duration:360,easing:"cubic-bezier(.2,.65,.3,1)"});
     }
-    requestAnimationFrame(() => { if (seq === versao) verificarPrevia(); });
+    requestAnimationFrame(() => { if (seq === versao) atualizarPrevias(); });
   }
 
   function centralizar(i,animar = true) {
@@ -156,121 +161,175 @@
     return melhor;
   }
 
-  // O player só é iniciado com mais de metade do quadro visível.
-  function visivel(i) {
-    const box = filmes[i].cartao.querySelector(".quadro").getBoundingClientRect();
-    const w = Math.min(document.documentElement.clientWidth,box.right)-Math.max(0,box.left);
-    const h = Math.min(innerHeight,box.bottom)-Math.max(0,box.top);
-    return box.width >= 200 && box.height >= 200 && w > 0 && h > 0 && w*h > box.width*box.height*.5;
+  // Caminho opcional para links diretos de MP4 ou WebM.
+  function criarPreviaDireta(filme, capa) {
+    const v = document.createElement("video");
+    filme.video = v;
+    v.muted = v.defaultMuted = true;
+    v.loop = v.playsInline = true;
+    v.autoplay = !pausado && !document.hidden;
+    v.preload = pausado ? "metadata" : "auto";
+    v.className = "previa";
+    Object.assign(v.style,{objectFit:"cover",pointerEvents:"none",zIndex:"2"});
+    v.controls = false;
+    v.disablePictureInPicture = true;
+    v.disableRemotePlayback = true;
+    v.setAttribute("aria-hidden","true");
+    v.setAttribute("muted","");
+    v.setAttribute("playsinline","");
+    v.setAttribute("webkit-playsinline","");
+    v.tabIndex = -1;
+    v.addEventListener("loadeddata", () => v.classList.add("pronta"));
+    v.addEventListener("error", () => {
+      if (filme.video !== v) return;
+      filme.video = null;
+      v.remove();
+      filme.previa = "";
+      atualizarPrevias();
+    },{once:true});
+    capa.append(v);
+    v.src = filme.previa;
+  }
+  // Cada cartão monta e descarta seu próprio player de prévia.
+  // O cartão recebe o clique e o vídeo ampliado usa outro player, com som.
+  function criarPreviaYT(filme) {
+    if (filme.embed || filme.falhou || !filme.id || !servido) return;
+    const params = new URLSearchParams({
+      autoplay:1, mute:1, controls:0, loop:1, playlist:filme.id,
+      playsinline:1, rel:0, iv_load_policy:3, disablekb:1, fs:0,
+      enablejsapi:1, origin:location.origin
+    });
+    if (filme.inicio) params.set("start",filme.inicio);
+    const iframe = document.createElement("iframe");
+    iframe.className = "autoplay-card-preview";
+    iframe.title = "";
+    iframe.tabIndex = -1;
+    iframe.setAttribute("aria-hidden","true");
+    iframe.allow = "autoplay; encrypted-media";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.loading = "eager";
+    Object.assign(iframe.style,{
+      position:"absolute",inset:"0",width:"100%",height:"100%",display:"block",
+      pointerEvents:"none",border:"0",zIndex:"2",borderRadius:"inherit",
+      opacity:"0",transition:reduzido.matches ? "none" : "opacity 220ms ease"
+    });
+    const previa = filme.embed = {iframe, player:null, pronta:false, suspensa:false};
+    // Na carga inicial a miniatura é o fundo do cartão. É trocada pelo
+    // player no primeiro PLAYING, sem faixas, máscara ou recorte do vídeo.
+    previa.espera = setTimeout(() => falhaNaPrevia(filme,previa),30000);
+    iframe.addEventListener("error",() => falhaNaPrevia(filme,previa),{once:true});
+    iframe.src = hostYT + "/embed/" + filme.id + "?" + params;
+    filme.cartao.querySelector(".quadro").append(iframe);
+    conectarPrevia(filme);
+  }
+  function removerEmbed(filme) {
+    const anterior = filme.embed;
+    if (!anterior) return;
+    filme.embed = null;
+    clearTimeout(anterior.espera);
+    try { anterior.player?.destroy?.(); } catch { /* O iframe pode já ter sido removido. */ }
+    anterior.iframe.remove();
+  }
+  function falhaNaPrevia(filme,previa) {
+    if (filme.embed !== previa) return;
+    // A capa do mesmo vídeo continua clicável mesmo sem autoplay.
+    filme.falhou = true;
+    removerEmbed(filme);
+  }
+  function emPausa() {
+    return pausado || document.hidden || cinema.open;
+  }
+  function conectarPrevia(filme) {
+    const p = filme.embed;
+    if (!apiOk || !p || p.player) return;
+    try {
+      p.player = new YT.Player(p.iframe, {host:hostYT, events:{
+        onReady:({target}) => {
+          if (p !== filme.embed) return;
+          p.pronta = true;
+          target.mute();
+          if (emPausa()) {
+            p.suspensa = true;
+            target.pauseVideo();
+          }
+        },
+        onStateChange:({data,target}) => {
+          if (p !== filme.embed || data !== YT.PlayerState.PLAYING) return;
+          clearTimeout(p.espera);
+          p.iframe.style.opacity = "1";
+          if (!target.isMuted()) target.mute();
+          if (emPausa()) {
+            p.suspensa = true;
+            target.pauseVideo();
+          }
+        },
+        onAutoplayBlocked:() => falhaNaPrevia(filme,p),
+        onError:() => falhaNaPrevia(filme,p)
+      }});
+    } catch { falhaNaPrevia(filme,p); }
+  }
+  function pausarPrevias() {
+    for (const filme of filmes) {
+      if (filme.video) {
+        filme.video.autoplay = false;
+        filme.video.pause();
+      }
+      const p = filme.embed;
+      if (!p) continue;
+      if (pausado || !p.pronta) {
+        removerEmbed(filme);
+      } else if (!p.suspensa) {
+        p.suspensa = true;
+        p.player.pauseVideo();
+      }
+    }
+  }
+  function descartarPrevias() {
+    for (const filme of filmes) {
+      removerEmbed(filme);
+      const v = filme.video;
+      if (!v) continue;
+      filme.video = null;
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+      v.remove();
+    }
+  }
+  function atualizarPrevias() {
+    if (emPausa()) return pausarPrevias();
+    for (const filme of filmes) {
+      if (filme.video) {
+        const v = filme.video;
+        if (v.paused) {
+          v.muted = v.autoplay = true;
+          v.play().catch(() => {});
+        }
+      } else if (!filme.embed) {
+        criarPreviaYT(filme);
+      } else if (filme.embed.suspensa && filme.embed.pronta) {
+        const p = filme.embed;
+        p.suspensa = false;
+        p.player.mute();
+        p.player.playVideo();
+      }
+    }
+    if (filmes.some(f => f.embed)) carregarApi();
   }
 
-  function frame(filme,comSom,titulo) {
+  function frame(filme,titulo) {
     const params = new URLSearchParams({
-      autoplay:comSom ? 1 : 0, playsinline:1, rel:0, hl:"pt-BR", controls:comSom ? 1 : 0,
-      start:filme.inicio, fs:comSom ? 1 : 0, enablejsapi:1, origin:location.origin
+      autoplay:1, mute:0, playsinline:1, rel:0, hl:"pt-BR", controls:1,
+      start:filme.inicio, fs:1, enablejsapi:1, origin:location.origin
     });
     const iframe = document.createElement("iframe");
     iframe.title = titulo;
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.src = "https://www.youtube.com/embed/" + filme.id + "?" + params;
+    iframe.src = hostYT + "/embed/" + filme.id + "?" + params;
     return iframe;
   }
-  function pararPrevia() {
-    clearTimeout(adiar);
-    if (!previa) return;
-    const p = previa;
-    previa = null;
-    clearTimeout(p.timeout);
-    clearTimeout(p.rotacao);
-    p.player?.destroy?.();
-    p.slot.replaceChildren();
-    p.slot.hidden = true;
-    p.capa.hidden = false;
-    p.assistir.hidden = true;
-  }
-  function podeTocar() {
-    return apiOk && !pausado && !document.hidden && !cinema.open && filmes.length > 0;
-  }
-  function verificarPrevia(inicio = movel.matches ? destaque : 0) {
-    if (!podeTocar()) { pararPrevia(); return; }
-    if (previa && visivel(previa.i) && (!movel.matches || previa.i === destaque)) return;
-    pararPrevia();
-    const quantos = movel.matches ? 1 : filmes.length;
-    for (let n = 0; n < quantos; n++) {
-      const i = (inicio + n) % filmes.length;
-      if (!filmes[i].falhou && visivel(i)) {
-        iniciarPrevia(i);
-        break;
-      }
-    }
-  }
-  function iniciarPrevia(i) {
-    const f = filmes[i], cartao = f.cartao;
-    const p = previa = {
-      i, slot:cartao.querySelector(".previa"), capa:cartao.querySelector(".capa"),
-      assistir:cartao.querySelector(".assistir"), tocou:false
-    };
-    const iframe = frame(f,false,"Prévia sem som — " + legenda(i));
-    const comFoco = document.activeElement === p.capa;
-    p.capa.hidden = true;
-    p.slot.hidden = false;
-    p.assistir.hidden = false;
-    if (comFoco) p.assistir.focus({preventScroll:true});
-    p.slot.replaceChildren(iframe);
-    function seguir() {
-      if (previa !== p) return;
-      const proximo = movel.matches ? destaque : (i+1)%filmes.length;
-      pararPrevia();
-      verificarPrevia(proximo);
-    }
-    function falha() {
-      if (previa !== p) return;
-      f.falhou = true;
-      pararPrevia();
-      // Devolve a capa no caso de conexão lenta. A outra prévia pode tentar depois.
-      if (!movel.matches) adiar = setTimeout(() => verificarPrevia((i+1)%filmes.length), 2500);
-    }
-    function planejar() {
-      clearTimeout(p.rotacao);
-      if (!movel.matches && filmes.filter(item => !item.falhou).length > 1) {
-        p.rotacao = setTimeout(seguir, Math.max(5,config.segundosDePrevia || 12)*1000);
-      }
-    }
-    p.timeout = setTimeout(falha,8000);
-    try {
-      p.player = new YT.Player(iframe, {events:{
-        onReady:({target}) => {
-          if (previa !== p) return;
-          if (!podeTocar() || !visivel(i)) { pararPrevia(); return; }
-          target.mute();
-          target.playVideo();
-        },
-        onStateChange:({data,target}) => {
-          if (previa !== p) return;
-          if (data === YT.PlayerState.PLAYING) {
-            clearTimeout(p.timeout);
-            if (!target.isMuted()) target.mute();
-            if (!p.tocou) planejar();
-            p.tocou = true;
-          } else if (data === YT.PlayerState.ENDED) {
-            if (movel.matches || filmes.filter(item => !item.falhou).length === 1) {
-              target.seekTo(f.inicio,true);
-              target.playVideo();
-            } else seguir();
-          } else if (data === YT.PlayerState.PAUSED && p.tocou && podeTocar() && visivel(i)) {
-            // O clique no próprio player pausa a prévia. Abre a sessão completa
-            // apenas se o foco estiver dentro desse player, nunca ao trocar de aba.
-            if (document.activeElement === iframe && document.hasFocus()) abrir(i,p.assistir);
-          }
-        },
-        onAutoplayBlocked:falha,
-        onError:falha
-      }});
-    } catch { falha(); }
-  }
-
   function pararPrincipal() {
     const p = principal;
     principal = null;
@@ -278,6 +337,11 @@
     clearTimeout(p.timeout);
     clearTimeout(p.lento);
     $("#espera").hidden = true;
+    if (p.video) {
+      p.video.pause();
+      p.video.removeAttribute("src");
+      p.video.load();
+    }
     p.player?.destroy?.();
     tela.replaceChildren();
   }
@@ -289,14 +353,15 @@
     texto.textContent = mensagem;
     const link = $("#youtube").cloneNode(true);
     link.removeAttribute("id");
-    link.textContent = "Assistir no YouTube";
+    link.hidden = false;
+    link.textContent = filmes[indice].id ? "Assistir no YouTube" : "Abrir vídeo";
     texto.append(link);
     tela.append(texto);
   }
   function conectarPrincipal(p) {
-    if (!apiOk || !p || p !== principal || p.player) return;
+    if (!apiOk || !p?.iframe || p !== principal || p.player) return;
     try {
-      p.player = new YT.Player(p.iframe, {events:{
+      p.player = new YT.Player(p.iframe, {host:hostYT, events:{
         onReady:({target}) => {
           if (p !== principal) return;
           clearTimeout(p.timeout);
@@ -326,25 +391,37 @@
   function abrir(i,origem) {
     if (!filmes.length) return;
     if (origem) anteriorFoco = origem;
-    pararPrevia();
     pararPrincipal();
     indice = (i + filmes.length) % filmes.length;
     const f = filmes[indice];
     // Um arquivo aberto pelo disco não envia a identificação de um site.
-    if (location.protocol === "file:") {
+    if (!f.arquivo && location.protocol === "file:" && !cinema.open) {
       window.open(f.url,"_blank","noopener");
       return;
     }
+    pausarPrevias();
     $("#titulo-filme").textContent = f.titulo || "Ryan Lima";
     $("#youtube").href = f.url;
+    $("#youtube").hidden = !f.id;
     $("#posicao").textContent = (indice+1) + " / " + filmes.length;
     if (!cinema.open) cinema.showModal();
     const p = principal = {};
+    if (f.arquivo) {
+      const video = p.video = document.createElement("video");
+      video.controls = video.playsInline = true;
+      video.muted = false;
+      video.style.cssText = "width:100%;height:100%;display:block;";
+      video.src = f.arquivo;
+      video.addEventListener("error", () => alternativa(p,"Não foi possível abrir o arquivo completo."),{once:true});
+      tela.replaceChildren(video);
+      video.play().catch(() => {});
+      return;
+    }
     if (!servido) {
       alternativa(p,"Para ver o player incorporado, abra o site pelo GitHub Pages ou por um servidor local.");
       return;
     }
-    p.iframe = frame(f,true,legenda(indice));
+    p.iframe = frame(f,legenda(indice));
     tela.replaceChildren(p.iframe);
     // Mantém o player nativo se só a API estiver bloqueada.
     p.iframe.addEventListener("load",() => {p.carregou = true;});
@@ -359,6 +436,7 @@
         $("#espera").hidden = false;
       }
     }, 8500);
+    carregarApi();
     conectarPrincipal(p);
   }
 
@@ -370,7 +448,7 @@
     const paraFocar = movel.matches || !anteriorFoco || anteriorFoco.hidden ?
       filmes[indice].cartao.querySelector(".capa") : anteriorFoco;
     paraFocar?.focus({preventScroll:true});
-    adiar = setTimeout(() => verificarPrevia(indice),350);
+    atualizarPrevias();
   }
   cinema.addEventListener("cancel",ev => {ev.preventDefault(); fechar();});
   cinema.addEventListener("click",ev => {if (ev.target === cinema) fechar();});
@@ -391,9 +469,9 @@
     document.body.classList.toggle("pausa",pausado);
     movimento.querySelector("span").textContent = pausado ? "Ativar movimento" : "Pausar movimento";
     movimento.querySelector("use").setAttribute("href",pausado ? "#play" : "#pause");
-    movimento.title = pausado ? "Ativar o fundo e as prévias" : "Pausar o fundo e as prévias";
     if (!pausado) filmes.forEach(f => {f.falhou = false;});
-    verificarPrevia();
+    movimento.title = pausado ? "Ativar o fundo e as prévias" : "Pausar o fundo e as prévias";
+    atualizarPrevias();
   }
   movimento.addEventListener("click",() => {pausado = !pausado; atualizarMovimento();});
   reduzido.addEventListener("change",ev => {pausado = ev.matches; atualizarMovimento();});
@@ -403,42 +481,41 @@
       const novo = maisProximo();
       if (novo !== destaque) marcar(novo);
     }
-    if (previa && (!visivel(previa.i) || (movel.matches && previa.i !== destaque))) pararPrevia();
-    clearTimeout(adiar);
-    adiar = setTimeout(() => verificarPrevia(),160);
   }
   galeria.addEventListener("scroll",atualizarRolagem,{passive:true});
-  window.addEventListener("scroll",atualizarRolagem,{passive:true});
   window.addEventListener("resize",() => {centralizar(destaque,false); atualizarRolagem();});
-  movel.addEventListener("change",() => {pararPrevia(); atualizarRolagem();});
   document.addEventListener("visibilitychange",() => {
     if (document.hidden) {
-      pararPrevia();
       principal?.player?.pauseVideo?.();
-    } else verificarPrevia();
+      principal?.video?.pause();
+    }
+    atualizarPrevias();
   });
-  window.addEventListener("pagehide",() => {pararPrevia(); pararPrincipal(); if (cinema.open) cinema.close();});
-  window.addEventListener("pageshow",() => verificarPrevia());
+  window.addEventListener("pagehide",() => {pausarPrevias(); pararPrincipal(); if (cinema.open) cinema.close();});
+  window.addEventListener("pageshow",atualizarPrevias);
+  window.addEventListener("online",() => {
+    filmes.forEach(f => {f.falhou = false;});
+    atualizarPrevias();
+  });
   function carregarApi() {
-    if (!servido) return;
+    if (!servido || apiIniciada) return;
+    apiIniciada = true;
     window.onYouTubeIframeAPIReady = () => {
       apiOk = true;
-      apiFalhou = false;
+      filmes.forEach(conectarPrevia);
       conectarPrincipal(principal);
-      verificarPrevia();
     };
     if (window.YT?.Player) { window.onYouTubeIframeAPIReady(); return; }
     const script = document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
     script.async = true;
-    script.onerror = () => {apiFalhou = true; script.remove();};
+    script.onerror = () => {
+      apiIniciada = false;
+      for (const filme of filmes) if (filme.embed) falhaNaPrevia(filme,filme.embed);
+      script.remove();
+    };
     document.head.append(script);
   }
-  window.addEventListener("online",() => {
-    if (apiFalhou) carregarApi();
-    if (!cinema.open) mostrarLista(formato);
-  });
   mostrarLista(formato);
   atualizarMovimento();
-  carregarApi();
 })();
