@@ -13,15 +13,124 @@
   <link rel="icon" href="./assets/icone.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./assets/ryan.webp">
   <link rel="preload" as="font" href="./assets/manrope.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./estilo.css">
-  <script defer src="./videos.js"></script>
-  <script defer src="./portfolio.js"></script>
+  <link rel="stylesheet" href="./estilo.css?v=5">
+  <script defer src="./videos.js?v=2"></script>
+  <script defer src="./portfolio.js?v=4"></script>
+  <style>
+    /* A abertura está no próprio HTML para aparecer já no primeiro quadro. */
+    html:has(#abertura[open]){overflow:hidden}
+    #abertura[open] ~ .paisagem *{animation-play-state:paused}
+    #abertura{
+      position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+      padding:0;border:0;outline:0;overflow:hidden;isolation:isolate;touch-action:none;
+      color:#fffaf7;background:#080505;
+    }
+    #abertura[open]{display:grid;place-items:center;will-change:transform}
+    #abertura::backdrop{background:transparent;backdrop-filter:none}
+    #abertura::before,.textura-inicial{
+      position:absolute;inset:0;z-index:-1;pointer-events:none;
+    }
+    #abertura::before{
+      content:"";inset:-9%;
+      background:
+        radial-gradient(ellipse 50% 61% at 16% 12%,#bd3732 0%,#832520 23%,#431110 47%,transparent 86%),
+        radial-gradient(ellipse 53% 58% at 91% 94%,#d83d35 0%,#87231e 25%,#37100e 54%,transparent 87%);
+      transform:translate3d(1%,0,0) scale(1.06);
+    }
+    .textura-inicial{opacity:.14;mix-blend-mode:soft-light}
+    .saudacao{width:clamp(265px,32vw,565px);max-width:min(78vw,108svh)}
+    .saudacao svg{display:block;width:100%;height:auto;overflow:visible}
+    .filete{
+      height:2px;width:80%;margin:clamp(22px,2.1vw,37px) auto 0;
+      border-radius:4px;background:rgba(255,246,239,.22);overflow:hidden;
+    }
+    .filete i{
+      display:block;height:100%;background:currentColor;transform-origin:left center;
+      animation:avancar 1480ms cubic-bezier(.28,.56,.64,.8) both;
+    }
+    @keyframes avancar{from{transform:scaleX(0)}to{transform:scaleX(.8)}}
+    @keyframes completar{from{transform:scaleX(.8)}to{transform:scaleX(1)}}
+    #abertura.saindo .filete i{animation:completar 370ms cubic-bezier(.24,.14,.5,1) both}
+    /* A barra termina antes da descida. A curva concentra a velocidade no começo. */
+    #abertura.saindo{animation:descer 1080ms cubic-bezier(.17,.86,.32,1) 500ms both}
+    @keyframes descer{from{transform:translateY(0)}to{transform:translateY(101%)}}
+    @keyframes suavizar{from{opacity:1}to{opacity:0}}
+    @media (prefers-reduced-motion:reduce){
+      .filete i{animation-duration:360ms}
+      #abertura.saindo .filete i{animation-duration:90ms}
+      #abertura.saindo{animation:suavizar 150ms ease-out 130ms both}
+    }
+  </style>
 </head>
 <body data-format="longos">
+  <!-- A abertura usa letras em vetor, sem precisar baixar outra fonte. -->
+  <dialog id="abertura" aria-label="Bem-vindo!">
+    <div class="textura-inicial" aria-hidden="true"></div>
+    <div class="saudacao">
+      <svg viewBox="-2 -2 527 110" fill="currentColor" aria-hidden="true" focusable="false">
+        <title>Bem-vindo!</title>
+        <!-- Bem -->
+        <g fill-rule="evenodd">
+          <path d="M0 22H35.6C51 22 60.2 29.5 60.2 42.4C60.2 50 56.1 55.7 50 58.5C58.3 61.1 63 68.3 63 77.1C63 91.7 52.8 100 36.6 100H0ZM10.8 31.9V54.7H35.2C44.3 54.7 49.4 50.6 49.4 43.1S44.3 31.9 35.2 31.9ZM10.8 64V90.1H36.1C46.4 90.1 52.1 85.2 52.1 77S46.4 64 36.1 64Z"/>
+          <path d="M122 74H76C77.1 85.5 83.9 92.3 95.2 92.3C103.5 92.3 109.1 88.5 111.5 82.8H121.7C118.4 94.2 108.7 101.6 94.9 101.6C77.5 101.6 65.5 89.2 65.5 71S77.3 40.6 94.4 40.6C111.9 40.6 122.2 53.3 122.2 70.5ZM76.4 65.5H111.7C110.2 55.6 104.4 49.8 94.4 49.8C84.9 49.8 78.2 55.6 76.4 65.5Z"/>
+          <path d="M126.3 100V42H136.3V50.2C140.1 44 146.1 40.5 154.3 40.5C163.3 40.5 169.5 44.3 172.7 51.5C176.5 44.4 183.9 40.5 192.9 40.5C206.7 40.5 214.1 48.8 214.1 63.8V100H203.9V65.5C203.9 55.1 199.8 50.1 190.9 50.1C181.3 50.1 175.3 56.9 175.3 68.2V100H165.1V65.5C165.1 55.1 160.9 50.1 152.1 50.1C142.3 50.1 136.5 57.2 136.5 68.2V100Z"/>
+          <path d="M220.5 64.2H247V72.7H220.5Z"/>
+        </g>
+        <!-- vindo! -->
+        <g transform="matrix(1 0 -.44 1 279 0)" fill-rule="evenodd">
+          <path d="M-7 54.6C-5.5 46.6-2.2 41.3 3 41.3C9 41.3 11 45.6 12.4 54.3L18.8 92.8C31.3 77 37.4 63.3 37.4 53.9C37.4 48.3 33.1 49.7 33.1 45.6C33.1 43 34.9 41.2 37.6 41.2C40.5 41.2 42.2 44.3 42.2 48.2C42.2 61.9 30 82.6 14.6 101.1H12.7L4.1 52C3.1 46.9 2.6 44.5.2 44.5C-2.8 44.5-4.4 50.5-5.6 55.1Z"/>
+          <path d="M46.4 42.8H62.3V92.1C62.3 96.2 62.9 98 65.4 98C68.4 98 71.1 93.1 72.3 88.7L73.7 89.1C71.6 97.2 67.2 101.4 61.8 101.4C56.4 101.4 54.1 98.5 54.1 92.3V44.1H46.4ZM53 22.8C53 19.4 55.2 16.7 58.5 16.7S63.9 19.4 63.9 22.8S61.6 29 58.5 29S53 26.3 53 22.8Z"/>
+          <path d="M70 42.8H86.2V60.9C90.9 48.7 97.9 41.3 107.4 41.3C116.8 41.3 119.4 48.9 119.4 58.4V91.6C119.4 96.3 120.1 98 122.4 98C125.6 98 128.1 93.1 129.6 88.7L131 89.1C128.5 97.4 124.8 101.4 118.7 101.4C113.4 101.4 111.2 97.9 111.2 92.3V55.8C111.2 48.7 109.7 44.2 104 44.2C96.1 44.2 86.2 57.5 86.2 73.1V100H78V44.1H70Z"/>
+          <path d="M157.4 1H174V91.6C174 96.3 174.4 98.1 177 98.1C180 98.1 182.5 93.2 184 88.7L185.3 89.2C183 97 179 101.4 173.3 101.4C167.7 101.4 165.8 97.5 165.8 91.7V83.4C162.4 95.3 155.6 101.5 147.6 101.5C137.1 101.5 130 91 130 75.5C130 56.9 139.6 41.3 152.6 41.3C159.2 41.3 163.7 45.7 165.8 54.4V2.4H157.4ZM139.3 74.7C139.3 91.4 141.8 99.6 149.1 99.6C158.7 99.6 165.8 84.5 165.8 67.8C165.8 53.2 161.2 43.1 153.3 43.1C144.5 43.1 139.3 54.4 139.3 74.7Z"/>
+          <path d="M205.5 101.5C191 101.5 182.1 88.9 182.1 72.8C182.1 54.5 192.5 41.3 206.3 41.3C220.3 41.3 229.8 53.6 229.8 69.9C229.8 87.9 219.3 101.5 205.5 101.5ZM205.4 100C215 100 220.3 88.6 220.3 69.9C220.3 52.7 215.8 42.8 206.4 42.8C196.7 42.8 191.6 54.6 191.6 72.8C191.6 90.6 196.2 100 205.4 100Z"/>
+          <path d="M240.8 77.1C239.5 52.2 235.9 26.4 235.9 14.3C235.9 8.7 237.7 5.5 241.7 5.5C245.9 5.5 247.5 8.7 247.5 14.3C247.5 26.4 243.9 52.2 242.5 77.1ZM235.8 94.8C235.8 91.1 238.1 88.4 241.6 88.4S247.5 91.1 247.5 94.8S245.1 101.2 241.6 101.2S235.8 98.5 235.8 94.8Z"/>
+        </g>
+      </svg>
+      <div class="filete" role="progressbar" aria-label="Carregando portfólio"><i></i></div>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const entrada = document.getElementById("abertura");
+      if (!entrada.showModal) return entrada.remove();
+      const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const esperar = ms => new Promise(resolve => setTimeout(resolve, ms));
+      function retirar() {
+        if (entrada.open) entrada.close();
+        entrada.remove();
+      }
+      function sair() {
+        if (!entrada.open || entrada.classList.contains("saindo")) return;
+        clearTimeout(limite);
+        entrada.classList.add("saindo");
+        const reserva = setTimeout(retirar, 2600);
+        entrada.addEventListener("animationend", evento => {
+          if (evento.target !== entrada) return;
+          clearTimeout(reserva);
+          retirar();
+        });
+      }
+      entrada.showModal();
+      const limite = setTimeout(sair, 3200);
+      const pagina = new Promise(resolve => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const grao = document.querySelector(".paisagem .grao");
+          if (grao) entrada.querySelector(".textura-inicial").style.backgroundImage = grao.style.backgroundImage;
+          resolve();
+        }, {once:true});
+      });
+      // A barra espera a marca, a fonte e a montagem da galeria. Os vídeos carregam em paralelo.
+      const marca = new Image();
+      marca.src = "./assets/ryan.webp";
+      Promise.allSettled([
+        pagina, marca.decode?.(), document.fonts?.load("16px Manrope"), esperar(reduzir ? 360 : 1480)
+      ]).then(sair);
+    })();
+  </script>
+
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.8a1.25 1.25 0 0 1 1.9-1.1l12 7.2a1.25 1.25 0 0 1 0 2.2l-12 7.2A1.25 1.25 0 0 1 6 19.2Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
-    <symbol id="som" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4.4 4.4 0 0 1 0 6m3-9a8.4 8.4 0 0 1 0 12"/></symbol>
     <symbol id="fechar" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
     <symbol id="anterior" viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></symbol>
     <symbol id="proximo" viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z"/></symbol>
@@ -115,13 +224,8 @@
       <div class="quadro">
         <button type="button" class="capa" aria-haspopup="dialog">
           <span class="arte"></span>
-          <span class="play"><svg aria-hidden="true"><use href="#play"/></svg></span>
         </button>
-        <div class="previa" hidden></div>
       </div>
-      <button type="button" class="assistir" aria-haspopup="dialog" hidden>
-        <svg aria-hidden="true"><use href="#som"/></svg>Assistir com som
-      </button>
     </article>
   </template>
 </body>
