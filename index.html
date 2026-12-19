@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100707">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Portfólio de Ryan Lima, editor de vídeo. Assista à seleção de vídeos longos e curtos.">
+  <meta property="og:title" content="Ryan Lima — Video Editor">
+  <meta property="og:description" content="Uma seleção de vídeos longos e curtos editados por Ryan Lima.">
+  <meta property="og:type" content="website">
+  <title>Ryan Lima — Video Editor</title>
+  <link rel="icon" href="./assets/icone.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="./assets/ryan.webp">
+  <link rel="preload" as="font" href="./assets/manrope.ttf" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./estilo.css">
+  <script defer src="./videos.js"></script>
+  <script defer src="./portfolio.js"></script>
+</head>
+<body data-format="longos">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.8a1.25 1.25 0 0 1 1.9-1.1l12 7.2a1.25 1.25 0 0 1 0 2.2l-12 7.2A1.25 1.25 0 0 1 6 19.2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+    <symbol id="som" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4.4 4.4 0 0 1 0 6m3-9a8.4 8.4 0 0 1 0 12"/></symbol>
+    <symbol id="fechar" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="anterior" viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></symbol>
+    <symbol id="proximo" viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z"/></symbol>
+    <symbol id="yt" viewBox="0 0 24 24"><rect x="1.6" y="5" width="20.8" height="14" rx="4"/><path d="m10 8.8 5.5 3.2-5.5 3.2z" stroke="none" fill="currentColor"/></symbol>
+  </svg>
+
+  <div class="paisagem" aria-hidden="true">
+    <div class="luz luz-a"></div>
+    <div class="luz luz-b"></div>
+    <div class="luz luz-c"></div>
+    <div class="horizonte"></div>
+    <div class="grao"></div>
+  </div>
+
+  <main>
+    <header>
+      <h1>
+        <span class="sr">Ryan Lima — Video Editor</span>
+        <!-- A janela mostra a assinatura da arte original. O filtro usa o canal
+             verde para isolar as letras brancas e deixar a luz passar atrás. -->
+        <svg class="marca" viewBox="703 148 524 172" aria-hidden="true">
+          <defs>
+            <filter id="branco" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+              <feColorMatrix type="matrix" values="0 0 0 0 1
+                0 0 0 0 1
+                0 0 0 0 1
+                0 1.22 0 0 -0.22"/>
+            </filter>
+          </defs>
+          <image width="1920" height="1080" href="./assets/ryan.webp" filter="url(#branco)"/>
+        </svg>
+      </h1>
+    </header>
+
+    <section class="acervo" aria-label="Portfólio em vídeo">
+      <div class="formatos" role="group" aria-label="Formato dos vídeos">
+        <button type="button" aria-pressed="true" data-filter="longos" aria-controls="galeria">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.65" y="5.4" width="20.7" height="13.2" rx="2.2"/></svg>
+          Longos
+        </button>
+        <button type="button" aria-pressed="false" data-filter="curtos" aria-controls="galeria">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.4" y="1.65" width="13.2" height="20.7" rx="2.2"/></svg>
+          Curtos
+        </button>
+      </div>
+      <div class="galeria" id="galeria" role="list" aria-label="Vídeos longos"></div>
+      <div id="paginacao" aria-label="Escolher vídeo" role="group"></div>
+      <p class="sr" id="resultado" role="status"></p>
+      <noscript>Ative o JavaScript para ver os vídeos do portfólio.</noscript>
+    </section>
+  </main>
+
+  <footer>
+    <small>© <span id="ano">2026</span> Ryan Lima</small>
+    <a id="contato" hidden>Contato</a>
+    <button type="button" id="movimento">
+      <svg aria-hidden="true"><use href="#pause"/></svg>
+      <span>Pausar movimento</span>
+    </button>
+  </footer>
+
+  <dialog id="cinema" aria-labelledby="titulo-filme">
+    <div class="sessao">
+      <div class="barra topo">
+        <h2 id="titulo-filme">Ryan Lima</h2>
+        <button type="button" id="fechar-filme" aria-label="Fechar vídeo" autofocus>
+          <svg aria-hidden="true"><use href="#fechar"/></svg>
+        </button>
+      </div>
+      <div class="tela" id="tela"></div>
+      <div class="barra base">
+        <a id="youtube" target="_blank" rel="noopener">
+          <svg aria-hidden="true"><use href="#yt"/></svg>Abrir no YouTube
+        </a>
+        <div class="navegar">
+          <button type="button" id="anterior-filme" aria-label="Vídeo anterior">
+            <svg aria-hidden="true"><use href="#anterior"/></svg>
+          </button>
+          <span id="posicao" aria-live="polite"></span>
+          <button type="button" id="proximo-filme" aria-label="Próximo vídeo">
+            <svg aria-hidden="true"><use href="#proximo"/></svg>
+          </button>
+        </div>
+      </div>
+      <p id="espera" class="espera" role="status" hidden></p>
+    </div>
+  </dialog>
+
+  <template id="item">
+    <article role="listitem" class="filme">
+      <div class="quadro">
+        <button type="button" class="capa" aria-haspopup="dialog">
+          <span class="arte"></span>
+          <span class="play"><svg aria-hidden="true"><use href="#play"/></svg></span>
+        </button>
+        <div class="previa" hidden></div>
+      </div>
+      <button type="button" class="assistir" aria-haspopup="dialog" hidden>
+        <svg aria-hidden="true"><use href="#som"/></svg>Assistir com som
+      </button>
+    </article>
+  </template>
+</body>
+</html>
