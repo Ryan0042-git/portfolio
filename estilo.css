@@ -27,9 +27,9 @@ button svg, a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
 .symbols,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 ::selection{background:#b13533;color:white}
 
-/* Luz em movimento, grão suave e um leve deslocamento da paisagem. */
+/* Luzes em movimento e grão suave. */
 .paisagem{position:absolute;inset:0;z-index:-1;background:#070505;overflow:hidden;pointer-events:none}
-.luz,.horizonte,.grao{position:absolute;pointer-events:none}
+.luz,.grao{position:absolute;pointer-events:none}
 .luz{will-change:transform}
 .luz-a{
   width:106%;height:107%;left:-26%;top:-49%;
@@ -46,12 +46,7 @@ button svg, a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
   background:radial-gradient(ellipse at center,#e75148 0%,#ae2927 20%,#511614 43%, transparent 65%);
   animation:sul 6s ease-in-out infinite alternate;
 }
-.horizonte{
-  inset:auto 0 0; height:clamp(280px,48svh,42vw);
-  background:url('./assets/horizonte.webp') 76% bottom/100% 100% no-repeat;
-  transform-origin:70% bottom;animation:vento 9s ease-in-out infinite alternate;
-  mask-image:linear-gradient(to bottom, transparent, rgba(0,0,0,.62) 35%,#000 59%);
-}
+.horizonte{display:none}
 .grao{
   inset:-70px; opacity:.135; mix-blend-mode:soft-light;
   background-repeat:repeat; animation:filme 1.6s steps(1) infinite;
@@ -70,10 +65,6 @@ button svg, a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wi
   0%{transform:translate3d(-2%,-4%,0)}
   55%{transform:translate3d(26%,-39%,0) scale(.94,1.18)}
   100%{transform:translate3d(54%,-15%,0) scale(1.16,.8)}
-}
-@keyframes vento{
-  from{transform:translate3d(-.9%,0,0) scale(1.04)}
-  to{transform:translate3d(1.5%,0,0) scale(1.095)}
 }
 @keyframes filme{
   0%,100%{transform:translate(0,0)} 10%{transform:translate(-25px,56px)}
@@ -201,9 +192,7 @@ dialog::backdrop{background:#070505f2;backdrop-filter:blur(10px)}
 @media (min-width:1100px) {
   main{margin:0;padding-top:clamp(60px,13.3svh,210px)}
   footer{margin-top:auto;padding-top:max(120px,18svh)}
-  .horizonte{height:clamp(320px,49svh,38vw)}
   [data-format="curtos"] footer{padding-top:max(156px,21.5svh)}
-  [data-format="curtos"] .horizonte{height:clamp(300px,43svh,38vw)}
 }
 .arte{background-size: max(104%, 370px) auto}
 [data-format="curtos"] .arte{background-size:335% auto}
@@ -224,7 +213,6 @@ dialog::backdrop{background:#070505f2;backdrop-filter:blur(10px)}
   #paginacao button{width:36px; height:34px;display:grid;place-items:center}
   #paginacao button::before{content:"";width:28px;height:2px;background:#fff6;transition:background .3s}
   #paginacao button[aria-current="true"]::before{background:#fff}
-  .horizonte{height:clamp(240px,38svh,42vw);background-size:max(100%,690px) 100%}
   .luz-a{width:150%;left:-58%}
   .luz-b{width:137%;right:-70%}
   .luz-c{width:115%;left:-60%}
@@ -235,7 +223,6 @@ dialog::backdrop{background:#070505f2;backdrop-filter:blur(10px)}
   .acervo{margin-top:clamp(25px,5svh,54px)}
   .formatos{margin-bottom:clamp(12px,1.8svh,22px);gap:18px}
   h1{width:min(70vw,330px)}
-  .horizonte{height:clamp(245px,37svh,370px);background-position:85% 100%}
   .luz-a{width:200%;height:83%;left:-81%;top:-37%}
   .luz-b{width:135%;height:60%;right:-79%;top:23%}
   .luz-c{height:60%;bottom:-14%;width:150%;left:-104%}
@@ -252,7 +239,6 @@ dialog::backdrop{background:#070505f2;backdrop-filter:blur(10px)}
   h1{width:226px}
   .acervo{margin-top:12px}
   .formatos{margin-bottom:10px}
-  .horizonte{height:275px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;scroll-behavior:auto!important}
