@@ -7,7 +7,7 @@
   const cinema = $("#cinema");
   const tela = $("#tela");
   const filtros = [...document.querySelectorAll("[data-filter]")];
-  const movimento = $("#movimento");
+  $("#movimento")?.remove();
   const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
   const movel = window.matchMedia("(max-width: 1099px)");
   const servido = ["http:", "https:"].includes(location.protocol);
@@ -38,10 +38,194 @@
     $(".grao").style.backgroundImage = "url(" + ruido.toDataURL() + ")";
   }
   $("#ano").textContent = new Date().getFullYear();
-  if (/^(mailto:|https:\/\/)/i.test(config.contato)) {
-    $("#contato").href = config.contato;
-    $("#contato").hidden = false;
+  // As missões ficam aqui para facilitar a inclusão de novos objetivos.
+  // Use concluir("id") no evento correspondente. Os totais são calculados sozinhos.
+  const metas = [
+    { id:"longos", titulo:"Assistir a um vídeo longo", xp:50 },
+    { id:"curtos", titulo:"Assistir a um Short", xp:30 },
+    { id:"contato", titulo:"Clicar em Contato", xp:20 }
+  ];
+  const xpMaximo = metas.reduce((soma, meta) => soma + meta.xp, 0);
+  const prefixo = "ryan-lima:missoes:v1:";
+  const feitas = new Set();
+  let avisoPendente = 0, fimDoAviso;
+
+  document.body.insertAdjacentHTML("beforeend", `
+    <button type="button" id="abrir-missoes" aria-controls="missoes" aria-expanded="false" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6.3 3.2h11.4V9a5.7 5.7 0 1 1-11.4 0zM6.3 5.5H2.5V7q0 4.6 4.7 4.8m10.5-6.3h3.8V7q0 4.6-4.7 4.8M12 14.7V18m-4.2 3h8.4M9 21l.6-2.5h4.8L15 21"/>
+      </svg>
+      <span>Missões</span>
+    </button>
+    <dialog id="missoes" aria-labelledby="titulo-missoes">
+      <div class="m-titulo">
+        <h2 id="titulo-missoes">Missões</h2>
+        <button class="m-fechar" type="button" aria-label="Fechar missões" autofocus>
+          <svg aria-hidden="true"><use href="#fechar"/></svg>
+        </button>
+      </div>
+      <div class="m-resumo">
+        <span class="m-xp"><span id="xp-atual">0</span><small> / ${xpMaximo} XP</small></span>
+        <span id="m-total"></span>
+      </div>
+      <div class="m-barra" role="progressbar" aria-label="Experiência" aria-valuemin="0" aria-valuemax="${xpMaximo}">
+        <div class="m-avanco"></div>
+      </div>
+      <ul class="m-lista"></ul>
+    </dialog>
+    <div id="premio" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <span></span><strong></strong>
+    </div>
+  `);
+  const botaoMissoes = $("#abrir-missoes");
+  const painel = $("#missoes");
+  const premio = $("#premio");
+  // O campo "contato" de videos.js tem prioridade sobre o cartão com o canal do Ryan.
+  let contato = $("#contato");
+  const destino = (config.contato || "").trim();
+  const canal = "https://www.youtube.com/@Ryanziin.editor";
+  if (/^(mailto:|https:\/\/|tel:)/i.test(destino)) {
+    contato.href = destino;
+  } else if ("showPopover" in HTMLElement.prototype) {
+    contato.insertAdjacentHTML("afterend", `
+      <button id="abrir-contato" type="button" popovertarget="cartao-contato">Contato</button>
+      <aside id="cartao-contato" popover aria-label="Contato de Ryan Lima">
+        <div class="m-titulo">
+          <h2>Ryan Lima</h2>
+          <button type="button" class="m-fechar" popovertarget="cartao-contato" popovertargetaction="hide" aria-label="Fechar contato">
+            <svg aria-hidden="true"><use href="#fechar"/></svg>
+          </button>
+        </div>
+        <a href="${canal}" target="_blank" rel="noopener noreferrer" aria-label="Ver @Ryanziin.editor no YouTube">
+          <svg aria-hidden="true"><use href="#yt"/></svg>
+          @Ryanziin.editor
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+      </aside>`);
+    contato.remove();
+    contato = $("#abrir-contato");
+    contato.id = "contato";
+  } else {
+    contato.href = canal;
+    contato.title = "Ver @Ryanziin.editor no YouTube";
   }
+  if (contato.protocol === "https:") {
+    contato.target = "_blank";
+    contato.rel = "noopener noreferrer";
+  }
+  contato.hidden = false;
+  contato.addEventListener("click", () => concluir("contato"));
+
+  for (const meta of metas) {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <button type="button" class="m-item">
+        <span class="m-check"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-8"/></svg></span>
+        <span class="m-label"></span>
+        <span class="m-pontos">+${meta.xp} XP</span>
+      </button>`;
+    const botao = meta.botao = li.querySelector("button");
+    li.querySelector(".m-label").textContent = meta.titulo;
+    botao.addEventListener("click", () => {
+      painel.close();
+      if (meta.id === "contato") return contato.click();
+      if (meta.id === "longos" || meta.id === "curtos") {
+        if (formato !== meta.id) mostrarLista(meta.id);
+        const capa = filmes[destaque]?.cartao.querySelector(".capa");
+        capa?.focus({preventScroll:true});
+        capa?.scrollIntoView({block:"nearest",inline:"center",behavior:reduzido.matches ? "instant" : "smooth"});
+      }
+    });
+    $(".m-lista").append(li);
+  }
+
+  function atualizarPainel() {
+    let xp = 0;
+    for (const meta of metas) {
+      const feita = feitas.has(meta.id);
+      if (feita) xp += meta.xp;
+      meta.botao.classList.toggle("concluida",feita);
+      const estado = feita ? "concluída" : "pendente";
+      meta.botao.setAttribute("aria-label",meta.titulo + ", " + meta.xp + " XP, " + estado);
+    }
+    $("#xp-atual").textContent = xp;
+    $("#m-total").textContent = feitas.size + " de " + metas.length + " concluídas";
+    $(".m-barra").setAttribute("aria-valuenow",xp);
+    $(".m-avanco").style.width = (100 * xp / xpMaximo) + "%";
+    botaoMissoes.classList.toggle("completou", feitas.size === metas.length);
+  }
+
+  function carregarProgresso() {
+    try {
+      for (const meta of metas) {
+        if (localStorage.getItem(prefixo + meta.id) === "1") feitas.add(meta.id);
+      }
+    } catch { /* Se o navegador bloquear o armazenamento, o progresso vale nesta página. */ }
+    atualizarPainel();
+  }
+  carregarProgresso();
+  window.addEventListener("storage", ev => {
+    if (ev.key === null) feitas.clear();
+    else if (!ev.key.startsWith(prefixo)) return;
+    else if (ev.newValue === null) feitas.delete(ev.key.slice(prefixo.length));
+    carregarProgresso();
+  });
+
+  function comemorar() {
+    if (reduzido.matches || !botaoMissoes.animate) return;
+    botaoMissoes.animate([{transform:"scale(1)"},{transform:"scale(1.07)"},{transform:"scale(1)"}],
+      {duration:420,easing:"ease-out"});
+    if (feitas.size !== metas.length) return;
+    for (let i=0; i<16; i++) {
+      const fita = document.createElement("i");
+      fita.className = "m-fita";
+      fita.setAttribute("aria-hidden","true");
+      botaoMissoes.append(fita);
+      const angulo = i * Math.PI/8, raio = 45 + (i%3)*14;
+      const x = Math.cos(angulo)*raio, y = Math.sin(angulo)*raio;
+      const animacao = fita.animate([
+        {opacity:0,transform:"translate(0,0)"},
+        {opacity:1,offset:.18},
+        {opacity:0,transform:`translate(${x}px,${y+22}px) rotate(${150+i*24}deg)`}
+      ],{duration:720+i*13,easing:"cubic-bezier(.12,.65,.38,1)",fill:"both"});
+      animacao.onfinish = animacao.oncancel = () => fita.remove();
+    }
+  }
+  function mostrarPremio() {
+    if (!avisoPendente || cinema.open || document.hidden) return;
+    clearTimeout(fimDoAviso);
+    $("#premio span").textContent = feitas.size === metas.length ? "Todas as missões concluídas!" : "Missão concluída!";
+    $("#premio strong").textContent = "+" + avisoPendente + " XP";
+    avisoPendente = 0;
+    premio.hidden = false;
+    comemorar();
+    fimDoAviso = setTimeout(() => {premio.hidden = true;},3200);
+  }
+  function concluir(id) {
+    const meta = metas.find(m => m.id === id);
+    if (!meta || feitas.has(id)) return;
+    feitas.add(id);
+    try { localStorage.setItem(prefixo+id,"1"); } catch { /* Continua em memória. */ }
+    atualizarPainel();
+    avisoPendente += meta.xp;
+    mostrarPremio();
+  }
+  // Somente o player aberto pela pessoa pontua. A prévia em loop nunca chama esta função.
+  function registrarReproducao(p) {
+    if (p === principal && cinema.open && !document.hidden) concluir(p.formato);
+  }
+  botaoMissoes.addEventListener("click",() => {
+    premio.hidden = true;
+    botaoMissoes.setAttribute("aria-expanded","true");
+    painel.showModal();
+  });
+  $("#missoes .m-fechar").addEventListener("click",() => painel.close());
+  painel.addEventListener("close",() => botaoMissoes.setAttribute("aria-expanded","false"));
+  painel.addEventListener("click",ev => {
+    if (ev.target !== painel) return;
+    const r = painel.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) painel.close();
+  });
 
   function lerVideo(item) {
     try {
@@ -368,11 +552,13 @@
           target.unMute();
           if (target.getVolume() === 0) target.setVolume(80);
           if (target.getPlayerState() === YT.PlayerState.UNSTARTED) target.playVideo();
+          if (target.getPlayerState() === YT.PlayerState.PLAYING) registrarReproducao(p);
           const titulo = target.getVideoData?.()?.title;
           if (titulo && !filmes[indice].titulo) $("#titulo-filme").textContent = titulo;
         },
         onStateChange:({data}) => {
           if (principal !== p) return;
+          if (data === YT.PlayerState.PLAYING) registrarReproducao(p);
           if ([YT.PlayerState.PLAYING, YT.PlayerState.PAUSED, YT.PlayerState.ENDED].includes(data)) {
             clearTimeout(p.lento);
             $("#espera").hidden = true;
@@ -405,12 +591,13 @@
     $("#youtube").hidden = !f.id;
     $("#posicao").textContent = (indice+1) + " / " + filmes.length;
     if (!cinema.open) cinema.showModal();
-    const p = principal = {};
+    const p = principal = {formato};
     if (f.arquivo) {
       const video = p.video = document.createElement("video");
       video.controls = video.playsInline = true;
       video.muted = false;
       video.style.cssText = "width:100%;height:100%;display:block;";
+      video.addEventListener("playing", () => registrarReproducao(p));
       video.src = f.arquivo;
       video.addEventListener("error", () => alternativa(p,"Não foi possível abrir o arquivo completo."),{once:true});
       tela.replaceChildren(video);
@@ -448,6 +635,7 @@
     const paraFocar = movel.matches || !anteriorFoco || anteriorFoco.hidden ?
       filmes[indice].cartao.querySelector(".capa") : anteriorFoco;
     paraFocar?.focus({preventScroll:true});
+    mostrarPremio();
     atualizarPrevias();
   }
   cinema.addEventListener("cancel",ev => {ev.preventDefault(); fechar();});
@@ -467,13 +655,9 @@
 
   function atualizarMovimento() {
     document.body.classList.toggle("pausa",pausado);
-    movimento.querySelector("span").textContent = pausado ? "Ativar movimento" : "Pausar movimento";
-    movimento.querySelector("use").setAttribute("href",pausado ? "#play" : "#pause");
     if (!pausado) filmes.forEach(f => {f.falhou = false;});
-    movimento.title = pausado ? "Ativar o fundo e as prévias" : "Pausar o fundo e as prévias";
     atualizarPrevias();
   }
-  movimento.addEventListener("click",() => {pausado = !pausado; atualizarMovimento();});
   reduzido.addEventListener("change",ev => {pausado = ev.matches; atualizarMovimento();});
 
   function atualizarRolagem() {
@@ -485,6 +669,7 @@
   galeria.addEventListener("scroll",atualizarRolagem,{passive:true});
   window.addEventListener("resize",() => {centralizar(destaque,false); atualizarRolagem();});
   document.addEventListener("visibilitychange",() => {
+    if (!document.hidden) mostrarPremio();
     if (document.hidden) {
       principal?.player?.pauseVideo?.();
       principal?.video?.pause();
