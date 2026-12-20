@@ -62,12 +62,21 @@
     }
   </style>
   <style>
+    /* Espaço entre a assinatura e os filtros da galeria */
+    .acervo{margin-top:clamp(52px,10svh,150px)}
+    @media(max-width:700px){
+      .acervo{margin-top:clamp(42px,8.3svh,84px)}
+    }
+    @media(max-height:515px) and (orientation:landscape){
+      .acervo{margin-top:clamp(24px,6svh,34px)}
+    }
+
     /* Clientes */
     .clientes{
       --foto:clamp(110px,13.33vw,144px);
       --altura:calc(var(--foto) * .145);
       text-align:center;
-      margin-top:clamp(82px,11svh,144px);
+      margin-top:clamp(124px,17svh,216px);
     }
     .clientes h2{
       margin:0;
@@ -116,7 +125,7 @@
     body:has(#cinema[open]) .cliente-foto{animation-play-state:paused}
     body footer,body[data-format="curtos"] footer{padding-top:clamp(70px,10svh,120px)}
     @media(max-width:700px){
-      .clientes{--foto:min(22.2vw,114px);margin-top:clamp(48px,7.4svh,76px)}
+      .clientes{--foto:min(22.2vw,114px);margin-top:clamp(76px,11.4svh,116px)}
       .clientes h2{font-size:clamp(1.25rem,5.9vw,1.75rem);padding:0 10px}
       .clientes-lista{margin-top:clamp(38px,9vw,52px)}
       .clientes figcaption{font-size:clamp(.71875rem,3.35vw,.9375rem)}
