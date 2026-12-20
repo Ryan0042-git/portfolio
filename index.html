@@ -61,6 +61,70 @@
       #abertura.saindo{animation:suavizar 150ms ease-out 130ms both}
     }
   </style>
+  <style>
+    /* Clientes */
+    .clientes{
+      --foto:clamp(110px,13.33vw,144px);
+      --altura:calc(var(--foto) * .145);
+      text-align:center;
+      margin-top:clamp(82px,11svh,144px);
+    }
+    .clientes h2{
+      margin:0;
+      font:400 clamp(26px,2.65vw,44px)/1.16 Manrope,Arial,sans-serif;
+      letter-spacing:-.055em;
+      text-wrap:balance;
+    }
+    .clientes h2 em{
+      font:italic 1.23em/1 "Times New Roman",Times,serif;
+      letter-spacing:-.05em;
+    }
+    .clientes-lista{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      width:min(96%,calc(var(--foto) * 4.5));
+      margin:clamp(53px,5.2vw,78px) auto 0;
+    }
+    .clientes figure{margin:0;min-width:0}
+    .clientes figure:nth-child(2){transform:translateY(calc(-1 * var(--altura)))}
+    .cliente-foto{
+      width:var(--foto);height:var(--foto);margin:0 auto;
+      border-radius:50%;overflow:hidden;display:grid;grid-template:100% / 100%;place-items:center;
+      background:radial-gradient(ellipse at 32% 10%,#a93931,#501612 50%,#1b0909);
+      box-shadow:0 8px 22px #0d02032e;
+      animation:flutuar 6.9s ease-in-out -1.3s infinite;
+    }
+    .cliente-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+    .cliente-foto:has(img[hidden])::before{
+      content:attr(data-inicial);
+      font:italic calc(var(--foto) * .45)/1 "Times New Roman",Times,serif;
+      color:#fff4ea;
+    }
+    .clientes figure:nth-child(2) .cliente-foto{animation-duration:7.7s;animation-delay:-4.1s}
+    .clientes figure:nth-child(3) .cliente-foto{animation-duration:6.3s;animation-delay:-2.7s;animation-direction:reverse}
+    .clientes figcaption{
+      margin-top:clamp(11px,1.1vw,17px);
+      font-size:clamp(.875rem,1.12vw,1.05rem);line-height:1.4;letter-spacing:-.028em;
+      color:#fffaf7;text-shadow:0 1px 8px #13030370;
+    }
+    @keyframes flutuar{
+      0%,100%{transform:translate3d(-1%,2.9%,0)}
+      26%{transform:translate3d(1.35%,-.25%,0)}
+      52%{transform:translate3d(.2%,-3.9%,0)}
+      78%{transform:translate3d(-1.45%,-.5%,0)}
+    }
+    body:has(#cinema[open]) .cliente-foto{animation-play-state:paused}
+    body footer,body[data-format="curtos"] footer{padding-top:clamp(70px,10svh,120px)}
+    @media(max-width:700px){
+      .clientes{--foto:min(22.2vw,114px);margin-top:clamp(48px,7.4svh,76px)}
+      .clientes h2{font-size:clamp(1.25rem,5.9vw,1.75rem);padding:0 10px}
+      .clientes-lista{margin-top:clamp(38px,9vw,52px)}
+      .clientes figcaption{font-size:clamp(.71875rem,3.35vw,.9375rem)}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .cliente-foto{animation:none}
+    }
+  </style>
 </head>
 <body data-format="longos">
   <!-- A abertura usa letras em vetor, sem precisar baixar outra fonte. -->
@@ -180,6 +244,31 @@
       <div id="paginacao" aria-label="Escolher vídeo" role="group"></div>
       <p class="sr" id="resultado" role="status"></p>
       <noscript>Ative o JavaScript para ver os vídeos do portfólio.</noscript>
+    </section>
+
+    <!-- Envie os três PNGs para a mesma pasta deste index.html. -->
+    <section class="clientes" aria-labelledby="titulo-clientes">
+      <h2 id="titulo-clientes">Quem já trabalhou <em>comigo</em></h2>
+      <div class="clientes-lista">
+        <figure>
+          <div class="cliente-foto" data-inicial="S" aria-hidden="true">
+            <img src="./cliente1.png" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">
+          </div>
+          <figcaption>@snopey</figcaption>
+        </figure>
+        <figure>
+          <div class="cliente-foto" data-inicial="D" aria-hidden="true">
+            <img src="./cliente2.png" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">
+          </div>
+          <figcaption>@eudinha</figcaption>
+        </figure>
+        <figure>
+          <div class="cliente-foto" data-inicial="E" aria-hidden="true">
+            <img src="./cliente3.png" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">
+          </div>
+          <figcaption>@ellenmaggnus</figcaption>
+        </figure>
+      </div>
     </section>
   </main>
 
