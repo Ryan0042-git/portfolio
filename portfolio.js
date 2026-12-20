@@ -80,41 +80,37 @@
   const botaoMissoes = $("#abrir-missoes");
   const painel = $("#missoes");
   const premio = $("#premio");
-  // O campo "contato" de videos.js tem prioridade sobre o cartão com o canal do Ryan.
-  let contato = $("#contato");
-  const destino = (config.contato || "").trim();
-  const canal = "https://www.youtube.com/@Ryanziin.editor";
-  if (/^(mailto:|https:\/\/|tel:)/i.test(destino)) {
-    contato.href = destino;
-  } else if ("showPopover" in HTMLElement.prototype) {
-    contato.insertAdjacentHTML("afterend", `
-      <button id="abrir-contato" type="button" popovertarget="cartao-contato">Contato</button>
-      <aside id="cartao-contato" popover aria-label="Contato de Ryan Lima">
-        <div class="m-titulo">
-          <h2>Ryan Lima</h2>
-          <button type="button" class="m-fechar" popovertarget="cartao-contato" popovertargetaction="hide" aria-label="Fechar contato">
-            <svg aria-hidden="true"><use href="#fechar"/></svg>
-          </button>
-        </div>
-        <a href="${canal}" target="_blank" rel="noopener noreferrer" aria-label="Ver @Ryanziin.editor no YouTube">
-          <svg aria-hidden="true"><use href="#yt"/></svg>
-          @Ryanziin.editor
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
-        </a>
-      </aside>`);
-    contato.remove();
-    contato = $("#abrir-contato");
-    contato.id = "contato";
-  } else {
-    contato.href = canal;
-    contato.title = "Ver @Ryanziin.editor no YouTube";
-  }
-  if (contato.protocol === "https:") {
-    contato.target = "_blank";
-    contato.rel = "noopener noreferrer";
-  }
-  contato.hidden = false;
+  // O atalho leva à seção. Os canais também contam para a mesma missão.
+  const contato = $("#contato");
+  const email = $("#email-ryan span");
+  const copiar = $("#copiar-email");
+  const aviso = $(".aviso-copia");
+  let tempoAviso;
   contato.addEventListener("click", () => concluir("contato"));
+  document.querySelectorAll(".canais a").forEach(canal => {
+    canal.addEventListener("click", () => concluir("contato"));
+  });
+
+  if (copiar && email && aviso) {
+    copiar.hidden = false;
+    copiar.addEventListener("click", async () => {
+      concluir("contato");
+      clearTimeout(tempoAviso);
+      try {
+        await navigator.clipboard.writeText(email.textContent.trim());
+        aviso.textContent = "E-mail copiado!";
+      } catch {
+        // Permite copiar manualmente em navegadores que bloqueiam a área de transferência.
+        const faixa = document.createRange();
+        faixa.selectNodeContents(email);
+        const selecao = window.getSelection();
+        selecao.removeAllRanges();
+        selecao.addRange(faixa);
+        aviso.textContent = "E-mail selecionado para copiar";
+      }
+      tempoAviso = setTimeout(() => {aviso.textContent = "";},2400);
+    });
+  }
 
   for (const meta of metas) {
     const li = document.createElement("li");

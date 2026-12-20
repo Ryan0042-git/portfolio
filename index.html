@@ -15,7 +15,7 @@
   <link rel="preload" as="font" href="./assets/manrope.ttf" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./estilo.css?v=5">
   <script defer src="./videos.js?v=2"></script>
-  <script defer src="./portfolio.js?v=4"></script>
+  <script defer src="./portfolio.js?v=9"></script>
   <style>
     /* A abertura está no próprio HTML para aparecer já no primeiro quadro. */
     html:has(#abertura[open]){overflow:hidden}
@@ -134,8 +134,82 @@
       .cliente-foto{animation:none}
     }
   </style>
+  <style>
+    /* Contato */
+    @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+    #contato{
+      position:absolute;z-index:3;left:var(--margem);top:var(--canto-y);
+      font-size:.92rem;letter-spacing:-.018em;
+    }
+    #contato svg,.voltar svg,.seta-canal{transition:transform .25s ease}
+    .voltar{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+    .voltar svg{width:16px;height:16px}
+    .orcamento{
+      margin:clamp(132px,19svh,232px) auto 0;
+      padding:0 var(--margem) clamp(28px,5svh,70px);
+      text-align:center;outline:0;
+    }
+    .orcamento h2{
+      font:400 clamp(44px,4.7vw,82px)/1.13 Manrope,Arial,sans-serif;
+      margin:0;letter-spacing:-.065em;
+    }
+    .orcamento em{
+      font:italic 1.21em/1 "Times New Roman",Times,serif;
+      letter-spacing:-.055em;
+    }
+    .canais,.whatsapp,.email-ryan,#email-ryan,#copiar-email{
+      display:flex;justify-content:center;align-items:center;
+    }
+    .canais{
+      gap:14px;margin-top:clamp(29px,3.9svh,48px);
+      font-size:clamp(.94rem,1.05vw,1.06rem);letter-spacing:-.025em;
+    }
+    .whatsapp,.email-ryan{
+      min-height:56px;border-radius:50px;
+      transition:transform .25s ease,background-color .25s ease,border-color .25s ease;
+    }
+    .whatsapp{gap:10px;padding:0 22px;background:var(--papel);color:#160706}
+    .whatsapp .seta-canal{width:17px;height:17px;margin-left:5px}
+    .email-ryan{
+      position:relative;border:1px solid #fff5ee63;
+      background:#16090875;backdrop-filter:blur(14px);padding:0 6px;
+    }
+    #email-ryan{min-height:52px;gap:11px;padding:0 16px;border-radius:40px;min-width:0}
+    #email-ryan span{overflow-wrap:anywhere}
+    #email-ryan svg{width:20px;height:20px;flex:none}
+    #copiar-email{position:relative;flex:none;width:44px;height:44px;border-radius:50%}
+    #copiar-email::before{content:"";position:absolute;left:0;top:12px;height:20px;width:1px;background:#ffebe84a}
+    #copiar-email svg{width:18px;height:18px}
+    .aviso-copia{
+      position:absolute;top:calc(100% + 10px);left:0;width:100%;text-align:center;
+      font-size:.82rem;color:var(--papel);pointer-events:none;
+    }
+    @media(hover:hover){
+      #contato:hover svg{transform:translate(2px,2px)}
+      .voltar:hover svg{transform:translateY(-3px)}
+      .whatsapp:hover{transform:translateY(-2px);background:#fff}
+      .whatsapp:hover .seta-canal{transform:translate(2px,-2px)}
+      .email-ryan:hover{background:#210b0bba;border-color:#fffb}
+      #copiar-email:hover{color:var(--coral)}
+    }
+    @media(max-width:700px){
+      #contato{font-size:.84rem;min-height:38px}
+      .orcamento{margin-top:clamp(98px,14svh,154px)}
+      .orcamento h2{font-size:clamp(28px,8.8vw,44px)}
+      .canais{flex-direction:column;gap:12px}
+      .whatsapp,.email-ryan{width:min(100%,360px);min-height:52px}
+      .email-ryan{font-size:clamp(.77rem,3.6vw,.94rem);padding:0 4px}
+      #email-ryan{flex:1;gap:8px;padding:0 5px;min-height:50px}
+      #email-ryan svg{width:17px;height:17px}
+    }
+    @media(max-width:370px){#email-ryan svg{display:none}}
+    @media(max-width:550px) and (orientation:landscape){
+      #contato{min-height:39px}
+      #contato svg{display:none}
+    }
+  </style>
 </head>
-<body data-format="longos">
+<body id="topo" data-format="longos">
   <!-- A abertura usa letras em vetor, sem precisar baixar outra fonte. -->
   <dialog id="abertura" aria-label="Bem-vindo!">
     <div class="textura-inicial" aria-hidden="true"></div>
@@ -218,6 +292,11 @@
     <div class="grao"></div>
   </div>
 
+  <a id="contato" href="#orcamento">
+    Contato
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M6 19h13V6"/></svg>
+  </a>
+
   <main>
     <header>
       <h1>
@@ -279,11 +358,44 @@
         </figure>
       </div>
     </section>
+
+    <section class="orcamento" id="orcamento" aria-labelledby="titulo-contato" tabindex="-1">
+      <h2 id="titulo-contato">Vamos <em>conversar?</em></h2>
+      <div class="canais">
+        <a class="whatsapp" href="https://wa.me/5511943854123?text=Ol%C3%A1%2C%20vim%20pelo%20seu%20portf%C3%B3lio%20e%20gostaria%20de%20fazer%20um%20or%C3%A7amento%21" target="_blank" rel="noopener noreferrer" aria-label="Pedir orçamento pelo WhatsApp">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21.6 11.8a9.55 9.55 0 0 1-14.2 8.37l-5.25 1.44 1.48-5.09a9.55 9.55 0 1 1 17.97-4.72Z"/>
+            <path fill="currentColor" stroke="none" d="M8.15 6.82c.25-.17.55-.16.87-.15.36.02.54.16.7.55l1 2.32c.12.28.04.51-.14.76l-.75.91c-.15.18-.12.35.02.58a8.2 8.2 0 0 0 3.54 3.02c.23.09.39.06.53-.1l1-1.2c.19-.23.4-.27.68-.14l2.26 1.06c.24.11.32.28.29.63-.1 1.32-1.45 2.31-2.83 2.29-2.25-.04-5.59-2.18-7.38-4.97-1.22-1.9-1.51-4.12.21-5.56Z"/>
+          </svg>
+          WhatsApp
+          <svg class="seta-canal" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14M6 5h13v13"/></svg>
+        </a>
+        <div class="email-ryan">
+          <a id="email-ryan" href="mailto:ryanmarleylimafontes@gmail.com">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.4" y="4.8" width="19.2" height="14.4" rx="3"/>
+              <path d="m3.1 6.1 7.7 6.1a2 2 0 0 0 2.4 0l7.7-6.1"/>
+            </svg>
+            <span>ryanmarleylimafontes@gmail.com</span>
+          </a>
+          <button id="copiar-email" type="button" aria-label="Copiar e-mail" title="Copiar e-mail" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8.4" y="8.4" width="12.2" height="13" rx="2.2"/>
+              <path d="M15.6 5.5v-.8c0-1.2-.9-2.1-2.1-2.1h-8a2.1 2.1 0 0 0-2.1 2.1v8.6c0 1.2.9 2.1 2.1 2.1H6"/>
+            </svg>
+          </button>
+          <span class="aviso-copia" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
     <small>© <span id="ano">2026</span> Ryan Lima</small>
-    <a id="contato" hidden>Contato</a>
+    <a class="voltar" href="#topo">
+      Voltar ao topo
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-7 7 7-7 7 7"/></svg>
+    </a>
     <button type="button" id="movimento">
       <svg aria-hidden="true"><use href="#pause"/></svg>
       <span>Pausar movimento</span>
