@@ -12,7 +12,7 @@
   const movel = window.matchMedia("(max-width: 1099px)");
   const servido = ["http:", "https:"].includes(location.protocol);
   let pausado = reduzido.matches;
-  let formato = "longos";
+  let formato = filtros[0]?.dataset.filter || "curtos";
   let filmes = [];
   let indice = 0;
   let destaque = 0;
@@ -39,6 +39,64 @@
     $(".grao").style.backgroundImage = "url(" + ruido.toDataURL() + ")";
   }
   $("#ano").textContent = new Date().getFullYear();
+
+  // Indicador sem trilho. Mantém roda, gestos, teclado e links de âncora nativos.
+  function iniciarRolagem() {
+    const raiz = document.documentElement;
+    const barra = $("#indicador-rolagem");
+    if (!barra || !window.ResizeObserver) return;
+    let percurso = 0, maximo = 0, arraste = null;
+    function posicionar() {
+      if (!maximo) return;
+      const parte = Math.max(0,Math.min(1,window.scrollY / maximo));
+      barra.style.transform = "translateY(" + parte * percurso + "px)";
+      barra.setAttribute("aria-valuenow",Math.round(100 * parte));
+    }
+    function medir() {
+      const visivel = raiz.clientHeight;
+      const total = raiz.scrollHeight;
+      maximo = Math.max(0,total - visivel);
+      barra.hidden = !maximo;
+      if (!maximo) return;
+      const disponivel = visivel - 8;
+      const altura = Math.max(32, Math.round(disponivel * visivel / total));
+      percurso = disponivel - altura;
+      barra.style.height = altura + "px";
+      posicionar();
+    }
+    function rolar(y) {
+      window.scrollTo({top:Math.max(0,Math.min(maximo,y)),behavior:"instant"});
+    }
+    barra.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || !e.isPrimary || percurso <= 0) return;
+      barra.setPointerCapture(e.pointerId);
+      arraste = {id:e.pointerId, inicio:e.clientY, topo:window.scrollY};
+    });
+    barra.addEventListener("pointermove", e => {
+      if (arraste?.id !== e.pointerId || percurso <= 0) return;
+      rolar(arraste.topo + (e.clientY - arraste.inicio) * maximo / percurso);
+    });
+    function soltar(e) {
+      if (arraste?.id === e.pointerId) arraste = null;
+    }
+    for (const evento of ["pointerup","pointercancel","lostpointercapture"]) {
+      barra.addEventListener(evento,soltar);
+    }
+    barra.addEventListener("keydown", e => {
+      const y = window.scrollY, pagina = raiz.clientHeight * .9;
+      const destinos = {Home:0,End:maximo,ArrowUp:y-48,ArrowDown:y+48,PageUp:y-pagina,PageDown:y+pagina};
+      if (!Object.hasOwn(destinos,e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      rolar(destinos[e.key]);
+    });
+    raiz.classList.add("com-indicador");
+    window.addEventListener("scroll",posicionar,{passive:true});
+    window.addEventListener("resize",medir);
+    window.addEventListener("pageshow",medir);
+    new ResizeObserver(medir).observe(document.body);
+    medir();
+  }
+  iniciarRolagem();
 
   // O translate individual soma o movimento do mouse ao transform animado de cada luz.
   function acompanharMouse() {
@@ -74,8 +132,8 @@
   // As missões ficam aqui para facilitar a inclusão de novos objetivos.
   // Use concluir("id") no evento correspondente. Os totais são calculados sozinhos.
   const metas = [
-    { id:"longos", titulo:"Assistir a um vídeo longo", xp:50 },
     { id:"curtos", titulo:"Assistir a um Short", xp:30 },
+    { id:"longos", titulo:"Assistir a um vídeo longo", xp:50 },
     { id:"clientes", titulo:"Bagunçar os clientes", xp:25 },
     { id:"contato", titulo:"Entrar em contato", xp:20 }
   ];
