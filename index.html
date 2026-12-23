@@ -6,16 +6,19 @@
   <meta name="theme-color" content="#100707">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Portfólio de Ryan Lima, editor de vídeo. Assista à seleção de vídeos longos e curtos.">
-  <meta property="og:title" content="Ryan Lima — Video Editor">
+  <meta property="og:title" content="Ryan Lima Video Editor">
   <meta property="og:description" content="Uma seleção de vídeos longos e curtos editados por Ryan Lima.">
   <meta property="og:type" content="website">
-  <title>Ryan Lima — Video Editor</title>
+  <title>Ryan Lima Video Editor</title>
+  <link rel="preconnect" href="https://www.youtube-nocookie.com">
+  <link rel="preconnect" href="https://www.youtube.com">
+  <link rel="preload" as="script" media="(prefers-reduced-motion:no-preference)" href="https://www.youtube.com/iframe_api">
   <link rel="icon" href="./assets/icone.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./assets/ryan.webp">
   <link rel="preload" as="font" href="./assets/manrope.ttf" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./estilo.css?v=5">
   <script defer src="./videos.js?v=2"></script>
-  <script defer src="./portfolio.js?v=9"></script>
+  <script defer src="./portfolio.js?v=13"></script>
   <style>
     /* A abertura está no próprio HTML para aparecer já no primeiro quadro. */
     html:has(#abertura[open]){overflow:hidden}
@@ -69,6 +72,27 @@
     }
     @media(max-height:515px) and (orientation:landscape){
       .acervo{margin-top:clamp(24px,6svh,34px)}
+    }
+
+    /* Enquanto a prévia inicia, o cartão continua aceitando o clique. */
+    .capa.esperando::after{
+      content:"";position:absolute;left:39%;top:50%;width:22%;height:2px;
+      pointer-events:none;border-radius:2px;opacity:0;
+      background:linear-gradient(100deg,#ffffff21 30%,#fff9 50%,#ffffff21 70%) 100% 0/320% 100%;
+      animation:espera-previa 1.3s ease-in-out .32s infinite;
+    }
+    @keyframes espera-previa{
+      0%{opacity:0;background-position:100% 0}
+      18%,82%{opacity:1}
+      100%{opacity:0;background-position:0 0}
+    }
+    @media(prefers-reduced-motion:reduce){.capa.esperando::after{animation:none}}
+
+    /* O cursor desloca as luzes sem interromper as animações originais. */
+    @media(prefers-reduced-motion:no-preference){
+      .paisagem .luz{transition:translate .55s cubic-bezier(.16,.7,.26,1)}
+      .paisagem .luz-b{transition-duration:.78s}
+      .paisagem .luz-c{transition-duration:.42s}
     }
 
     /* Clientes */
@@ -148,11 +172,7 @@
   <style>
     /* Contato */
     @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-    #contato{
-      position:absolute;z-index:3;left:var(--margem);top:var(--canto-y);
-      font-size:.92rem;letter-spacing:-.018em;
-    }
-    #contato svg,.voltar svg,.seta-canal{transition:transform .25s ease}
+    .voltar svg,.seta-canal{transition:transform .25s ease}
     .voltar{display:inline-flex;align-items:center;gap:8px;min-height:44px}
     .voltar svg{width:16px;height:16px}
     .orcamento{
@@ -196,7 +216,6 @@
       font-size:.82rem;color:var(--papel);pointer-events:none;
     }
     @media(hover:hover){
-      #contato:hover svg{transform:translate(2px,2px)}
       .voltar:hover svg{transform:translateY(-3px)}
       .whatsapp:hover{transform:translateY(-2px);background:#fff}
       .whatsapp:hover .seta-canal{transform:translate(2px,-2px)}
@@ -204,7 +223,6 @@
       #copiar-email:hover{color:var(--coral)}
     }
     @media(max-width:700px){
-      #contato{font-size:.84rem;min-height:38px}
       .orcamento{margin-top:clamp(98px,14svh,154px)}
       .orcamento h2{font-size:clamp(28px,8.8vw,44px)}
       .canais{flex-direction:column;gap:12px}
@@ -214,10 +232,6 @@
       #email-ryan svg{width:17px;height:17px}
     }
     @media(max-width:370px){#email-ryan svg{display:none}}
-    @media(max-width:550px) and (orientation:landscape){
-      #contato{min-height:39px}
-      #contato svg{display:none}
-    }
   </style>
 </head>
 <body id="topo" data-format="longos">
@@ -303,15 +317,10 @@
     <div class="grao"></div>
   </div>
 
-  <a id="contato" href="#orcamento">
-    Contato
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M6 19h13V6"/></svg>
-  </a>
-
   <main>
     <header>
       <h1>
-        <span class="sr">Ryan Lima — Video Editor</span>
+        <span class="sr">Ryan Lima Video Editor</span>
         <!-- A janela mostra a assinatura da arte original. O filtro usa o canal
              verde para isolar as letras brancas e deixar a luz passar atrás. -->
         <svg class="marca" viewBox="703 148 524 172" aria-hidden="true">
@@ -456,9 +465,7 @@
   <template id="item">
     <article role="listitem" class="filme">
       <div class="quadro">
-        <button type="button" class="capa" aria-haspopup="dialog">
-          <span class="arte"></span>
-        </button>
+        <button type="button" class="capa" aria-haspopup="dialog"></button>
       </div>
     </article>
   </template>
@@ -572,7 +579,10 @@
           const inicio = gesto.amostras[0];
           const ms = Math.max(16, e.timeStamp - inicio.t);
           encerrarGesto();
-          if (arrastou) lancar((e.clientX - inicio.x) / ms, (e.clientY - inicio.y) / ms);
+          if (arrastou) {
+            lancar((e.clientX - inicio.x) / ms, (e.clientY - inicio.y) / ms);
+            botao.dispatchEvent(new Event("perfil-movido", {bubbles:true}));
+          }
         });
         function cancelar(e) {
           if (gesto?.id !== e.pointerId) return;
@@ -591,6 +601,7 @@
             y:pos.y - (indice === 1 ? 86 : 55), giro:reduzir.matches ? 0 : (indice === 0 ? -12 : 12)
           };
           animar(() => alvo, 450);
+          botao.dispatchEvent(new Event("perfil-movido", {bubbles:true}));
         });
         return voltar;
       }
