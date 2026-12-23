@@ -105,13 +105,24 @@
     }
   </style>
   <style>
-    /* Espaço entre a assinatura e os filtros da galeria */
-    .acervo{margin-top:clamp(52px,10svh,150px)}
+    /* Apresentação entre a assinatura e os filtros da galeria */
+    .apresentacao{
+      width:min(30em,calc(100% - 2 * var(--margem)));
+      margin:clamp(20px,3.3svh,46px) auto 0;
+      font-size:clamp(.9375rem,1.08vw,1.125rem);
+      line-height:1.6;letter-spacing:-.015em;
+      color:rgba(255,250,247,.9);text-align:center;text-wrap:balance;
+    }
+    .acervo{margin-top:clamp(30px,5.2svh,78px)}
     @media(max-width:700px){
-      .acervo{margin-top:clamp(42px,8.3svh,84px)}
+      .apresentacao{margin-top:clamp(18px,3svh,30px)}
+      .apresentacao span{display:block}
+      .acervo{margin-top:clamp(26px,4.4svh,44px)}
     }
     @media(max-height:515px) and (orientation:landscape){
-      .acervo{margin-top:clamp(24px,6svh,34px)}
+      .apresentacao{margin-top:12px;line-height:1.45}
+      .apresentacao span{display:inline}
+      .acervo{margin-top:16px}
     }
 
     /* Enquanto a prévia inicia, o cartão continua aceitando o clique. */
@@ -394,6 +405,12 @@
         </svg>
       </h1>
     </header>
+
+    <p class="apresentacao">
+      <span>Seja bem-vindo(a) ao meu portfólio!</span>
+      <span>Me chamo Ryan e sou editor de vídeo.</span>
+      <span>Confira alguns de meus trabalhos.</span>
+    </p>
 
     <section class="acervo" aria-label="Portfólio em vídeo">
       <div class="formatos" role="group" aria-label="Formato dos vídeos">
